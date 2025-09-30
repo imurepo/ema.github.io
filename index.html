@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FTB 26-27 - School Book Demand</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2b5797">
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+
+<header class="sticky top-0 bg-white border-b-4 border-blue-600 shadow-md z-50">
+  <div class="max-w-6xl mx-auto px-4 py-4 text-center">
+    <h1 class="text-2xl font-bold text-blue-800">📌 FTB 26-27</h1>
+  </div>
+</header>
+
+<main class="max-w-3xl mx-auto px-4 py-6 space-y-6">
+
+  <!-- School Info -->
+  <section class="bg-white rounded-lg shadow p-4 space-y-3">
+    <h2 class="text-xl font-bold text-blue-700 border-b-2 border-green-400 pb-2">School Info</h2>
+    <input type="text" id="schoolCode" placeholder="School Code" class="w-full border p-2 rounded">
+    <input type="text" id="schoolName" placeholder="School Name" class="w-full border p-2 rounded">
+    <input type="text" id="district" placeholder="District" class="w-full border p-2 rounded">
+    <input type="text" id="tehsil" placeholder="Tehsil" class="w-full border p-2 rounded">
+    <select id="gender" class="w-full border p-2 rounded">
+      <option value="">Gender</option>
+      <option value="Boys">Boys</option>
+      <option value="Girls">Girls</option>
+      <option value="Co-ed">Co-ed</option>
+    </select>
+    <input type="text" id="latitude" placeholder="Latitude" class="w-full border p-2 rounded">
+    <input type="text" id="longitude" placeholder="Longitude" class="w-full border p-2 rounded">
+    <input type="date" id="date" class="w-full border p-2 rounded">
+    <input type="text" id="monitorLogin" placeholder="Monitor Login" class="w-full border p-2 rounded">
+    <input type="text" id="appVersion" placeholder="App Version" value="1.0.0" class="w-full border p-2 rounded">
+    <div class="flex gap-4 items-center">
+      <label class="flex gap-1 items-center"><input type="checkbox" id="withoutEmis" class="accent-green-500"> Without EMIS</label>
+      <label class="flex gap-1 items-center"><input type="checkbox" id="isFata" class="accent-green-500"> Is FATA School</label>
+    </div>
+    <div class="flex gap-4 items-center">
+      <label><input type="radio" name="status" value="open" class="accent-blue-500"> Open</label>
+      <label><input type="radio" name="status" value="closed" class="accent-blue-500"> Closed</label>
+    </div>
+  </section>
+
+  <!-- Enrollment & Books -->
+  <section class="bg-white rounded-lg shadow p-4 space-y-3">
+    <h2 class="text-xl font-bold text-blue-700 border-b-2 border-green-400 pb-2">Enrollment & Books</h2>
+    <select id="levelSelect" class="w-full border p-2 rounded">
+      <option value="">Select Level</option>
+      <option value="Primary">Primary</option>
+      <option value="Middle">Middle</option>
+      <option value="High">High</option>
+      <option value="Higher Secondary">Higher Secondary</option>
+    </select>
+    <div id="classesContainer" class="space-y-4 mt-2"></div>
+  </section>
+
+  <!-- Focal & Remarks -->
+  <section class="bg-white rounded-lg shadow p-4 space-y-3">
+    <h2 class="text-xl font-bold text-blue-700 border-b-2 border-green-400 pb-2">Focal Person & Remarks</h2>
+    <input type="text" id="focalName" placeholder="Focal Name" class="w-full border p-2 rounded">
+    <input type="text" id="focalContact" placeholder="Focal Contact" class="w-full border p-2 rounded">
+    <textarea id="remarks" placeholder="Remarks" class="w-full border p-2 rounded"></textarea>
+    <input type="text" id="img" placeholder="Image URL" class="w-full border p-2 rounded">
+  </section>
+
+  <!-- Actions -->
+  <section class="bg-white rounded-lg shadow p-4 space-y-2 flex flex-col">
+    <button class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded" onclick="downloadJSON()">Download JSON</button>
+    <button class="bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded" id="installBtn" style="display:none;">Install App</button>
+  </section>
+
+</main>
+
+<div id="snackbar" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-green-600 text-white px-6 py-3 rounded shadow-lg opacity-0 transition-opacity duration-300">JSON Downloaded Successfully!</div>
+
+<script>
+// --- Preloaded Books ---
+const booksList = {
+  "Nursery":["Creative Arts"], "KG":["Creative Arts","English Primer","Hindko Qaida","Khowar Qaida","Maths Primer","Pashto Qaida","Seraiki Qaida","Urdu Primer"],
+  "1":["Creative Arts & Drawing","English","General Knowledge","Hindko","Islamiyat","Khowar","Mathematics","Nazra Quran","Pashto","Seraiki","Urdu"],
+  "2":["Creative Arts & Drawing","General Knowledge","Hindko","Islamiyat","Khowar","Nazra Quran","Pashto","Seraiki","Urdu"],
+  "3":["Creative Arts & Drawing","English","Ethics","General Knowledge","Hindko","Islamiyat","Khowar","Mathematics","Nazra Quran","Pashto","Seraiki","Urdu"],
+  "4":["Creative Arts & Drawing","English","Ethics","General Science","Hindko","Islamiyat","Khowar","Mathematics","Nazra Quran","Pashto","Seraiki","Social Study (E)","Social Study (U)","Urdu"],
+  "5":["Creative Arts & Drawing","English","Ethics","General Science","Hindko","Islamiyat","Khowar","Mathematics","Nazra Quran","Pashto","Seraiki","Social Study (E)","Social Study (U)","Urdu"],
+  "6":["Arabic","Drawing (E)","Ethics","General Science","Hindko","Islamiyat","Khowar","Maths","Pashto","Seraiki","Urdu","English"],
+  "7":["Arabic","Drawing (E)","Ethics","General Science","Hindko","Islamiyat","Khowar","Maths","Pashto","Seraiki","Urdu","English"],
+  "8":["Arabic","Drawing (E)","Ethics","General Science","Hindko","Islamiyat","Khowar","Maths","Pashto","Seraiki","Urdu","English"],
+  "9":["Arabic","Chemistry","English","Ethics","Maths"],
+  "10":["Arabic","Ethics","English","Chemistry"],
+  "11":["Arabic","English","Ethics","Chemistry"],
+  "12":["Arabic","English","Ethics","Chemistry"]
+};
+
+const levelClasses = {"Primary":["Nursery","KG","1","2","3","4","5"],"Middle":["6","7","8"],"High":["9","10"],"Higher Secondary":["11","12"]};
+
+let enrollmentData = {};
+let deferredPrompt;
+
+// PWA Install
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferredPrompt=e; document.getElementById('installBtn').style.display='inline-block'; });
+document.getElementById('installBtn').addEventListener('click', async ()=>{ if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; document.getElementById('installBtn').style.display='none'; } });
+
+document.getElementById("levelSelect").addEventListener("change", updateClasses);
+document.getElementById("isFata").addEventListener("change", updateClasses);
+
+function updateClasses(){
+  const level=document.getElementById("levelSelect").value;
+  const isFata=document.getElementById("isFata").checked;
+  let classes=[...levelClasses[level]||[]];
+  if(isFata && ['Middle','High','Higher Secondary'].includes(level) && !classes.includes('5')) classes.push('5');
+  const container=document.getElementById("classesContainer"); container.innerHTML=''; enrollmentData={};
+  classes.forEach(cls=>{
+    const div=document.createElement("div"); div.className="bg-gray-50 p-3 rounded-lg shadow space-y-2"; div.dataset.class=cls;
+    div.innerHTML=`<label>Class ${cls} Enrollment: <input type="number" class="enroll w-full border p-1 rounded" value="0"></label><div class="books-container space-y-1 overflow-x-auto"></div>`;
+    container.appendChild(div); enrollmentData[cls]=0;
+    const enrollInput=div.querySelector(".enroll"); enrollInput.addEventListener('input',()=>{ enrollmentData[cls]=parseInt(enrollInput.value)||0; updateNetForClass(cls); });
+    const booksContainer=div.querySelector(".books-container");
+    (booksList[cls]||[]).forEach(book=>{
+      const bookDiv=document.createElement("div"); bookDiv.className="flex gap-2 items-center min-w-[250px]";
+      bookDiv.innerHTML=`<span class="w-1/2 font-medium">${book}</span>
+        <input type="number" placeholder="Old Stock" class="oldStock w-1/4 border p-1 rounded" value="0">
+        <input type="number" placeholder="New Stock" class="newStock w-1/4 border p-1 rounded" value="0">
+        <input type="number" placeholder="Net Demand" class="netDemand w-1/4 border p-1 rounded bg-gray-100" readonly>`;
+      booksContainer.appendChild(bookDiv);
+      bookDiv.querySelectorAll(".oldStock,.newStock").forEach(input=>input.addEventListener('input',()=>updateNetForClass(cls)));
+    });
+  });
+}
+
+function updateNetForClass(cls){
+  const classDiv=document.querySelector(`.class-container[data-class="${cls}"]`)||document.querySelector(`.bg-gray-50[data-class="${cls}"]`);
+  if(!classDiv) return;
+  const enrollment=parseInt(classDiv.querySelector(".enroll").value)||0;
+  classDiv.querySelectorAll(".books-container > div").forEach(bookDiv=>{
+    const oldVal=parseInt(bookDiv.querySelector(".oldStock").value)||0;
+    const newVal=parseInt(bookDiv.querySelector(".newStock").value)||0;
+    const net=enrollment-(oldVal+newVal); bookDiv.querySelector(".netDemand").value=net>=0?net:0;
+  });
+}
+
+function downloadJSON(){
+  const data={
+    school_code:document.getElementById('schoolCode').value,
+    school_name:document.getElementById('schoolName').value,
+    district:document.getElementById('district').value,
+    tehsil:document.getElementById('tehsil').value,
+    gender:document.getElementById('gender').value,
+    level:document.getElementById('levelSelect').value,
+    circle_office:"", lat:document.getElementById('latitude').value,
+    long:document.getElementById('longitude').value,
+    date:document.getElementById('date').value,
+    monitor_login:document.getElementById('monitorLogin').value,
+    app_version:document.getElementById('appVersion').value,
+    without_emis:document.getElementById('withoutEmis').checked?"1":"0",
+    status:document.querySelector('input[name="status"]:checked')?.value||'',
+    nursery:document.querySelector(`.bg-gray-50[data-class="Nursery"] .enroll`)?.value||"",
+    kg:document.querySelector(`.bg-gray-50[data-class="KG"] .enroll`)?.value||"",
+    class_1:document.querySelector(`.bg-gray-50[data-class="1"] .enroll`)?.value||"",
+    class_2:document.querySelector(`.bg-gray-50[data-class="2"] .enroll`)?.value||"",
+    class_3:document.querySelector(`.bg-gray-50[data-class="3"] .enroll`)?.value||"",
+    class_4:document.querySelector(`.bg-gray-50[data-class="4"] .enroll`)?.value||"",
+    class_5:document.querySelector(`.bg-gray-50[data-class="5"] .enroll`)?.value||"",
+    class_6:document.querySelector(`.bg-gray-50[data-class="6"] .enroll`)?.value||"",
+    class_7:document.querySelector(`.bg-gray-50[data-class="7"] .enroll`)?.value||"",
+    class_8:document.querySelector(`.bg-gray-50[data-class="8"] .enroll`)?.value||"",
+    class_9:document.querySelector(`.bg-gray-50[data-class="9"] .enroll`)?.value||"",
+    class_10:document.querySelector(`.bg-gray-50[data-class="10"] .enroll`)?.value||"",
+    class_11:document.querySelector(`.bg-gray-50[data-class="11"] .enroll`)?.value||"",
+    class_12:document.querySelector(`.bg-gray-50[data-class="12"] .enroll`)?.value||"",
+    _list_books:[], focal_name:document.getElementById('focalName').value,
+    focal_contact:document.getElementById('focalContact').value,
+    remarks:document.getElementById('remarks').value,
+    img:document.getElementById('img').value
+  };
+
+  document.querySelectorAll('.bg-gray-50').forEach(classDiv=>{
+    const cls=classDiv.dataset.class;
+    classDiv.querySelectorAll(".books-container > div").forEach(bookDiv=>{
+      data._list_books.push({
+        class:cls,
+        book:bookDiv.querySelector("span").textContent,
+        old_stock:bookDiv.querySelector(".oldStock").value||"0",
+        new_stock:bookDiv.querySelector(".newStock").value||"0",
+        new_demand:enrollmentData[cls]||"0",
+        net_demand:bookDiv.querySelector(".netDemand").value||"0"
+      });
+    });
+  });
+
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='ftb26-27.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); showSnackbar();
+}
+
+function showSnackbar(){ const sb=document.getElementById('snackbar'); sb.classList.add('opacity-100'); setTimeout(()=>sb.classList.remove('opacity-100'),3000); }
+
+</script>
+</body>
+</html>
